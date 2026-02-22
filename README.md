@@ -13,6 +13,7 @@ A .NET library for accessing user security information, authentication, and auth
   - [Console and Windows Applications](#console-and-windows-applications)
 - [Usage](#usage)
   - [Retrieving the Logged-In User](#retrieving-the-logged-in-user)
+  - [Retrieving Claims by User](#retrieving-claims-by-user)
   - [Session Extensions](#session-extensions)
   - [Authorization Filters](#authorization-filters)
   - [User Service](#user-service)
@@ -30,6 +31,8 @@ A .NET library for accessing user security information, authentication, and auth
 - **User Services**: Comprehensive services for retrieving user information, roles, organizations, tiers, and functions.
 - **Screen Access Control**: Check user access permissions for specific screens.
 - **Claim Tier Access**: Validate user access to specific claims based on tier permissions.
+- **Claims Retrieval**: Retrieve claims associated with a user.
+- **Tier Access Authorization**: Filter attribute for authorizing access based on claim tier permissions.
 - **Login Tracking**: Track and manage failed login attempts.
 
 ## Requirements
@@ -207,13 +210,27 @@ public class MyService
     {
         // Get currently logged-in user
         var user = await _userService.GetLoggedInUserAsync();
-        
+
         // Or get a specific user by username
         var specificUser = await _userService.GetUserByUserNameAsync("DOMAIN\\username");
-        
+
         // Get basic user info (excludes Orgs, Tiers, Functions)
         var basicUser = await _userService.GetBasicUserByUserNameAsync("DOMAIN\\username");
+
+        // Get claims for a user
+        var claims = await _userService.GetClaimsByUserIdAsync(user!.UserId);
     }
+}
+```
+
+### Retrieving Claims by User
+
+```csharp
+var claims = await _userService.GetClaimsByUserIdAsync(userId);
+
+foreach (var claim in claims)
+{
+    Console.WriteLine($"Claim ID: {claim.ClaimId}, FH Claim Number: {claim.FhClaimNumber}");
 }
 ```
 
@@ -279,6 +296,38 @@ public class ReportPageModel : PageModel
 }
 ```
 
+#### Tier Access Authorization
+
+Use `TierAccessAuthorizationFilter` to restrict access based on the user's claim tier permissions. The filter reads the claim number from a request parameter and verifies the user has tier access to that claim:
+
+```csharp
+using Corp.Lib.Security.Permissions.Filters;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+public class ClaimDetailModel : PageModel
+{
+    // "claimNumber" is the name of the action/query parameter containing the claim number
+    [TierAccessAuthorizationFilter("claimNumber")]
+    public IActionResult OnGet(string claimNumber)
+    {
+        // Only users with tier access to this claim can access this page
+        return Page();
+    }
+}
+```
+
+The optional `isNullOrEmptyAuthorized` parameter (default `false`) controls behavior when the claim number is missing or empty. Set to `true` to allow access when no claim number is provided:
+
+```csharp
+[TierAccessAuthorizationFilter("claimNumber", isNullOrEmptyAuthorized: true)]
+public IActionResult OnGet(string? claimNumber)
+{
+    // Access is allowed even if claimNumber is null or empty
+    return Page();
+}
+```
+
 ### User Service
 
 The `IUserService` interface provides methods for user operations:
@@ -300,6 +349,9 @@ public interface IUserService
 
     // Check claim tier access
     Task<ClaimTierAccess?> GetClaimTierAccessByUserIdAndClaimNumberAsync(string userId, string claimNumber);
+
+    // Get claims for a user
+    Task<List<Claim>> GetClaimsByUserIdAsync(string userId);
 }
 ```
 
@@ -327,6 +379,7 @@ public interface ILoginService
 | `LastName` | `string` | User's last name |
 | `Email` | `string` | User's email address |
 | `Active` | `bool` | Whether the user is active |
+| `ActiveDirectoryId` | `string` | Active Directory identifier |
 | `UpdateDateTime` | `DateTime` | Last update timestamp |
 | `UpdateUser` | `string` | User who last updated the record |
 | `Roles` | `List<Role>` | User's assigned roles |
@@ -334,6 +387,13 @@ public interface ILoginService
 | `Tiers` | `List<Tier>` | User's assigned tiers |
 | `Functions` | `List<Function>` | User's assigned functions |
 | `AdGroups` | `List<string>` | User's Active Directory groups |
+
+### Claim Entity Properties
+
+| Property | Type | DB Column | Description |
+|----------|------|-----------|-------------|
+| `FhClaimNumber` | `string` | `fh_claim_num` | The FH claim number |
+| `ClaimId` | `string` | `claim_id` | The unique claim identifier |
 
 ### Constants
 
@@ -343,10 +403,10 @@ public interface ILoginService
 
 ## Dependencies
 
-- **Corp.Lib.Cryptography** (v10.0.0) - For password decryption
-- **Corp.Lib.Refit** (v10.0.2) - For API client generation
+- **Corp.Lib.Cryptography** (v10.1.0) - For password decryption
+- **Corp.Lib.Refit** (v10.0.10) - For API client generation
 - **Corp.Obj.Security.Permissions** - Entity objects (bundled with package)
-- **Microsoft.AspNetCore.Authentication.Negotiate** (v10.0.1) - Windows Authentication
+- **Microsoft.AspNetCore.Authentication.Negotiate** (v10.0.3) - Windows Authentication
 
 ## Troubleshooting
 
@@ -407,4 +467,4 @@ Mathew Hamilton
 
 ## Version
 
-10.0.0
+10.1.6
