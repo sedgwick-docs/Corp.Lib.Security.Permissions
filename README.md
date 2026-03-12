@@ -62,6 +62,19 @@ Install-Package Corp.Lib.Security.Permissions
 
 The library requires the following configuration values to be set in your `appsettings.json`:
 
+#### Option 1: Certificate Thumbprint (Recommended)
+
+```json
+{
+  "TargetedVoyagerInstance": "YourInstanceName",
+  "TargetedVoyagerEnvironment": "DEV",
+  "YourInstanceName.DEV.SecurityApiUrl": "https://your-security-api-url.com",
+  "YourInstanceName.DEV.SecurityApiCertificateThumbprint": "ABC123DEF456..."
+}
+```
+
+#### Option 2: Certificate Path and Password
+
 ```json
 {
   "TargetedVoyagerInstance": "YourInstanceName",
@@ -72,6 +85,8 @@ The library requires the following configuration values to be set in your `appse
 }
 ```
 
+> **Note:** Either the certificate thumbprint **or** the certificate path and password must be provided. If both are present, the thumbprint takes precedence.
+
 ### Configuration Parameters
 
 | Parameter | Description |
@@ -79,16 +94,18 @@ The library requires the following configuration values to be set in your `appse
 | `TargetedVoyagerInstance` | The name of your Voyager instance |
 | `TargetedVoyagerEnvironment` | The target environment (e.g., DEV, QA, PROD) |
 | `{Instance}.{Environment}.SecurityApiUrl` | The base URL for the Security Permissions API |
-| `{Instance}.{Environment}.SecurityApiCertificatePath` | Path to the SSL certificate file (.pfx) |
-| `{Instance}.{Environment}.SecurityApiPassword` | AES-encrypted password for the SSL certificate (encrypted using `Corp.Lib.Cryptography.Aes`) |
+| `{Instance}.{Environment}.SecurityApiCertificateThumbprint` | Thumbprint of the SSL certificate installed on the machine (alternative to path and password) |
+| `{Instance}.{Environment}.SecurityApiCertificatePath` | Path to the SSL certificate file (.pfx) (required if thumbprint is not provided) |
+| `{Instance}.{Environment}.SecurityApiPassword` | AES-encrypted password for the SSL certificate (encrypted using `Corp.Lib.Cryptography.Aes`; required if thumbprint is not provided) |
 
 ### Environment Variables (Console/Windows Applications)
 
 For non-web applications, set the following environment variables:
 
 - `{Instance}.{Environment}.SecurityApiUrl`
-- `{Instance}.{Environment}.SecurityApiCertificatePath`
-- `{Instance}.{Environment}.SecurityApiPassword`
+- `{Instance}.{Environment}.SecurityApiCertificateThumbprint` (option 1)
+- `{Instance}.{Environment}.SecurityApiCertificatePath` (option 2)
+- `{Instance}.{Environment}.SecurityApiPassword` (required with option 2)
 
 ## Getting Started
 
@@ -132,7 +149,7 @@ app.Run();
 
 ```csharp
 using Corp.Lib.Security.Permissions.Extensions;
-using Corp.Obj.Security.Permissions.Entities;
+using Corp.Obj.Security;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 public class IndexModel : PageModel
@@ -403,10 +420,10 @@ public interface ILoginService
 
 ## Dependencies
 
-- **Corp.Lib.Cryptography** (v10.1.0) - For password decryption
-- **Corp.Lib.Refit** (v10.0.10) - For API client generation
+- **Corp.Lib.Cryptography** (v10.1.1) - For password decryption
+- **Corp.Lib.Refit** (v10.1.5) - For API client generation
 - **Corp.Obj.Security.Permissions** - Entity objects (bundled with package)
-- **Microsoft.AspNetCore.Authentication.Negotiate** (v10.0.3) - Windows Authentication
+- **Microsoft.AspNetCore.Authentication.Negotiate** (v10.0.5) - Windows Authentication
 
 ## Troubleshooting
 
@@ -420,8 +437,7 @@ public interface ILoginService
 - `TargetedVoyagerInstance`
 - `TargetedVoyagerEnvironment`
 - `{Instance}.{Environment}.SecurityApiUrl`
-- `{Instance}.{Environment}.SecurityApiCertificatePath`
-- `{Instance}.{Environment}.SecurityApiPassword`
+- Either `{Instance}.{Environment}.SecurityApiCertificateThumbprint`, or both `{Instance}.{Environment}.SecurityApiCertificatePath` and `{Instance}.{Environment}.SecurityApiPassword`
 
 #### SecurityException: Voyager user object is null
 
@@ -467,4 +483,4 @@ Mathew Hamilton
 
 ## Version
 
-10.1.6
+10.2.0
