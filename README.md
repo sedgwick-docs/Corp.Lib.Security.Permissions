@@ -60,52 +60,44 @@ Install-Package Corp.Lib.Security.Permissions
 
 ### Required Configuration Settings
 
-The library requires the following configuration values to be set in your `appsettings.json`:
+The library reads `TargetedVoyagerInstance` and `TargetedVoyagerEnvironment` from `appsettings.json`. All remaining settings are read from environment variables (or any configuration provider registered with the `WebApplicationBuilder` for web applications).
 
-#### Option 1: Certificate Thumbprint (Recommended)
+#### appsettings.json
 
 ```json
 {
   "TargetedVoyagerInstance": "YourInstanceName",
-  "TargetedVoyagerEnvironment": "DEV",
-  "YourInstanceName.DEV.SecurityApiUrl": "https://your-security-api-url.com",
-  "YourInstanceName.DEV.SecurityApiCertificateThumbprint": "ABC123DEF456..."
+  "TargetedVoyagerEnvironment": "DEV"
 }
 ```
 
-#### Option 2: Certificate Path and Password
+#### Environment Variables — Option 1: Certificate Thumbprint (Recommended)
 
-```json
-{
-  "TargetedVoyagerInstance": "YourInstanceName",
-  "TargetedVoyagerEnvironment": "DEV",
-  "YourInstanceName.DEV.SecurityApiUrl": "https://your-security-api-url.com",
-  "YourInstanceName.DEV.SecurityApiCertificatePath": "C:\\path\\to\\certificate.pfx",
-  "YourInstanceName.DEV.SecurityApiPassword": "EncryptedPasswordUsingCorpLibCryptography"
-}
+```
+YourInstanceName.DEV.SecurityApiUrl=https://your-security-api-url.com
+YourInstanceName.DEV.SecurityApiCertificateThumbprint=ABC123DEF456...
+```
+
+#### Environment Variables — Option 2: Certificate Path and Password
+
+```
+YourInstanceName.DEV.SecurityApiUrl=https://your-security-api-url.com
+YourInstanceName.DEV.SecurityApiCertificatePath=C:\path\to\certificate.pfx
+YourInstanceName.DEV.SecurityApiPassword=EncryptedPasswordUsingCorpLibCryptography
 ```
 
 > **Note:** Either the certificate thumbprint **or** the certificate path and password must be provided. If both are present, the thumbprint takes precedence.
 
 ### Configuration Parameters
 
-| Parameter | Description |
-|-----------|-------------|
-| `TargetedVoyagerInstance` | The name of your Voyager instance |
-| `TargetedVoyagerEnvironment` | The target environment (e.g., DEV, QA, PROD) |
-| `{Instance}.{Environment}.SecurityApiUrl` | The base URL for the Security Permissions API |
-| `{Instance}.{Environment}.SecurityApiCertificateThumbprint` | Thumbprint of the SSL certificate installed on the machine (alternative to path and password) |
-| `{Instance}.{Environment}.SecurityApiCertificatePath` | Path to the SSL certificate file (.pfx) (required if thumbprint is not provided) |
-| `{Instance}.{Environment}.SecurityApiPassword` | AES-encrypted password for the SSL certificate (encrypted using `Corp.Lib.Cryptography.Aes`; required if thumbprint is not provided) |
-
-### Environment Variables (Console/Windows Applications)
-
-For non-web applications, set the following environment variables:
-
-- `{Instance}.{Environment}.SecurityApiUrl`
-- `{Instance}.{Environment}.SecurityApiCertificateThumbprint` (option 1)
-- `{Instance}.{Environment}.SecurityApiCertificatePath` (option 2)
-- `{Instance}.{Environment}.SecurityApiPassword` (required with option 2)
+| Parameter | Source | Description |
+|-----------|--------|-------------|
+| `TargetedVoyagerInstance` | appsettings.json | The name of your Voyager instance |
+| `TargetedVoyagerEnvironment` | appsettings.json | The target environment (e.g., DEV, QA, PROD) |
+| `{Instance}.{Environment}.SecurityApiUrl` | Environment variable | The base URL for the Security Permissions API |
+| `{Instance}.{Environment}.SecurityApiCertificateThumbprint` | Environment variable | Thumbprint of the SSL certificate installed on the machine (alternative to path and password) |
+| `{Instance}.{Environment}.SecurityApiCertificatePath` | Environment variable | Path to the SSL certificate file (.pfx) (required if thumbprint is not provided) |
+| `{Instance}.{Environment}.SecurityApiPassword` | Environment variable | AES-encrypted password for the SSL certificate (encrypted using `Corp.Lib.Cryptography.Aes`; required if thumbprint is not provided) |
 
 ## Getting Started
 
@@ -433,11 +425,10 @@ public interface ILoginService
 
 **Cause**: Missing or invalid configuration values.
 
-**Solution**: Ensure all required configuration values are present in `appsettings.json`:
-- `TargetedVoyagerInstance`
-- `TargetedVoyagerEnvironment`
-- `{Instance}.{Environment}.SecurityApiUrl`
-- Either `{Instance}.{Environment}.SecurityApiCertificateThumbprint`, or both `{Instance}.{Environment}.SecurityApiCertificatePath` and `{Instance}.{Environment}.SecurityApiPassword`
+**Solution**: Ensure all required configuration values are present:
+- `TargetedVoyagerInstance` and `TargetedVoyagerEnvironment` in `appsettings.json`
+- `{Instance}.{Environment}.SecurityApiUrl` as an environment variable
+- Either `{Instance}.{Environment}.SecurityApiCertificateThumbprint`, or both `{Instance}.{Environment}.SecurityApiCertificatePath` and `{Instance}.{Environment}.SecurityApiPassword` as environment variables
 
 #### SecurityException: Voyager user object is null
 
