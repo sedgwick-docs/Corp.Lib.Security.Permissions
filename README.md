@@ -113,19 +113,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add security permissions library (includes Windows Authentication)
 builder.AddSecurityPermissionsLibrary();
 
-// Add session support (required for session-based user storage)
-builder.Services.AddDistributedMemoryCache();
-builder.Services.AddSession(options =>
-{
-    options.IdleTimeout = TimeSpan.FromMinutes(30);
-    options.Cookie.HttpOnly = true;
-    options.Cookie.IsEssential = true;
-});
-
 var app = builder.Build();
-
-// Enable session before security middleware
-app.UseSession();
 
 // Enable Windows Authentication and Authorization
 app.UseSecurityPermissionsLibrary();
@@ -136,6 +124,8 @@ app.UseInitializeSessionWithLoggedInUser();
 app.MapRazorPages();
 app.Run();
 ```
+
+> **Note:** Session is automatically configured by `Corp.Lib.Logging`. You do not need to call `AddDistributedMemoryCache()`, `AddSession()`, or `UseSession()` in `Program.cs`.
 
 #### 2. Access User Information in Razor Pages
 
@@ -443,13 +433,7 @@ public interface ILoginService
 
 **Cause**: Session middleware is not configured or called in the wrong order.
 
-**Solution**: Ensure session is configured in `Program.cs`:
-```csharp
-builder.Services.AddDistributedMemoryCache();
-builder.Services.AddSession();
-// ...
-app.UseSession();  // Must be called before UseSecurityPermissionsLibrary()
-```
+**Solution**: Session is automatically configured by the `Corp.Lib.Logging` library (a transitive dependency). Ensure that `Corp.Lib.Logging` is properly configured in your application. If you are still experiencing issues, verify that `UseSecurityPermissionsLibrary()` and `UseInitializeSessionWithLoggedInUser()` are called in `Program.cs`.
 
 #### Certificate errors
 
